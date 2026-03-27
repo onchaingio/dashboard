@@ -1,0 +1,2933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OnChainGio · Web3 Earnings</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,400;0,500;1,400&family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyDFLqxmHexKO-yZbcnvFvelfEQLB2EbUJY",
+  authDomain: "onchaingio-dashboard.firebaseapp.com",
+  projectId: "onchaingio-dashboard",
+  storageBucket: "onchaingio-dashboard.firebasestorage.app",
+  messagingSenderId: "785539148402",
+  appId: "1:785539148402:web:874204fed0a722bfe830eb"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const USER = "gio";
+
+// ── Firebase helpers ──
+async function fbGet(key) {
+  try {
+    const snap = await getDoc(doc(db, "dashboard", USER));
+    if (snap.exists()) {
+      const val = snap.data()[key];
+      return val !== undefined ? val : null;
+    }
+    return null;
+  } catch(e) { console.error("fbGet error", e); return null; }
+}
+
+async function fbSet(key, value) {
+  try {
+    await setDoc(doc(db, "dashboard", USER), { [key]: value }, { merge: true });
+  } catch(e) { console.error("fbSet error", e); }
+}
+
+async function fbDel(key) {
+  try {
+    await updateDoc(doc(db, "dashboard", USER), { [key]: deleteField() });
+  } catch(e) { console.error("fbDel error", e); }
+}
+
+// ── Expose to window so non-module scripts can use ──
+window.fbGet = fbGet;
+window.fbSet = fbSet;
+window.fbDel = fbDel;
+window._fbReady = false;
+
+// Load all data and init dashboard
+async function initDashboard() {
+  window._fbReady = true;
+  if (typeof window.initAfterFb === 'function') window.initAfterFb();
+}
+initDashboard();
+</script>
+<style>
+:root {
+  --bg: #0e0b08;
+  --surface: #141108;
+  --surface2: #1a1510;
+  --border: #241e16;
+  --border2: #382e22;
+  --gold: #e8721a;
+  --gold2: #f09050;
+  --cyan: #e8721a;
+  --purple: #e8721a;
+  --red: #e85d5d;
+  --green: #7ac87a;
+  --blue: #7ab0e8;
+  --text: #f0eae0;
+  --muted: #a89880;
+  --muted2: #6a5e50;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Manrope', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Manrope', sans-serif;
+  min-height: 100vh;
+}
+
+/* grain */
+body::after {
+  content:'';
+  position:fixed; inset:0;
+  pointer-events:none; z-index:9999;
+  opacity:.018;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body::before {
+  content:'';
+  position:fixed; inset:0; pointer-events:none;
+  background:
+    radial-gradient(ellipse 800px 600px at 5% 0%, rgba(233,184,74,.07) 0%, transparent 55%),
+    radial-gradient(ellipse 600px 500px at 95% 100%, rgba(54,214,191,.05) 0%, transparent 55%),
+    radial-gradient(ellipse 500px 400px at 50% 50%, rgba(139,92,246,.03) 0%, transparent 55%);
+}
+
+/* ── LAYOUT ── */
+.page { max-width: 1300px; margin: 0 auto; padding: 48px 32px 100px; position: relative; z-index: 1; }
+
+/* ── HERO ── */
+.hero { margin-bottom: 52px; }
+
+.hero-top {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  flex-wrap: wrap; gap: 20px; margin-bottom: 28px;
+}
+
+.hero-left {}
+
+.eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px; letter-spacing: 4px; text-transform: uppercase;
+  color: var(--gold); opacity: .7; margin-bottom: 10px;
+}
+
+.hero-name {
+  font-family: 'Manrope', sans-serif;
+  font-size: clamp(48px, 9vw, 88px);
+  line-height: .92; letter-spacing: 2px;
+  color: var(--text);
+}
+
+.hero-name span { color: var(--gold); }
+
+.hero-tagline {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px; color: var(--muted);
+  margin-top: 12px; line-height: 1.7;
+}
+
+.hero-links {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px;
+}
+
+.hero-link {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted); border: 1px solid var(--border2);
+  padding: 6px 12px; border-radius: 3px; text-decoration: none;
+  transition: all .2s; white-space: nowrap;
+}
+
+.hero-link:hover { color: var(--gold); border-color: rgba(233,184,74,.3); }
+
+/* Total earnings card */
+.total-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 28px 32px;
+  min-width: 220px;
+  text-align: right;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.total-card::before {
+  content:'';
+  position:absolute; inset:0;
+  background: radial-gradient(ellipse 200px 150px at 100% 0%, rgba(233,184,74,.08), transparent 70%);
+}
+
+.total-label {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 8px;
+}
+
+.total-value {
+  font-family: 'Manrope', sans-serif;
+  font-size: 52px; color: var(--gold);
+  line-height: 1; letter-spacing: 1px;
+}
+
+.total-sub {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted); margin-top: 6px;
+}
+.total-year-row { display: flex; justify-content: space-between; gap: 16px; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 4px; }
+.total-year-row span:last-child { color: var(--gold); }
+
+/* ── STAT GRID ── */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 48px;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 22px;
+  transition: border-color .25s;
+  animation: fadeUp .5s ease forwards; opacity: 0;
+}
+
+.stat-card:hover { border-color: var(--border2); }
+.stat-card:nth-child(1) { animation-delay: .05s; }
+.stat-card:nth-child(2) { animation-delay: .1s; }
+.stat-card:nth-child(3) { animation-delay: .15s; }
+.stat-card:nth-child(4) { animation-delay: .2s; }
+
+@keyframes fadeUp {
+  from { opacity:0; transform:translateY(10px); }
+  to { opacity:1; transform:translateY(0); }
+}
+
+.stat-icon { font-size: 20px; margin-bottom: 10px; }
+
+.stat-val {
+  font-family: 'Manrope', sans-serif;
+  font-size: 38px; line-height: 1;
+  display: block;
+}
+
+.stat-lbl {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px; color: var(--muted);
+  letter-spacing: 2px; text-transform: uppercase;
+  display: block; margin-top: 4px;
+}
+
+.stat-earn {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px; margin-top: 8px;
+  padding-top: 8px; border-top: 1px solid var(--border);
+}
+
+/* ── SECTION ── */
+.section { margin-bottom: 52px; }
+
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 16px; flex-wrap: wrap; gap: 12px;
+}
+
+.section-title {
+  font-family: 'Manrope', sans-serif;
+  font-size: 28px; letter-spacing: 1px;
+}
+
+.section-title span { color: var(--gold); }
+
+.add-btn {
+  display: flex; align-items: center; gap: 6px;
+  background: rgba(233,184,74,.1);
+  border: 1px solid rgba(233,184,74,.25);
+  color: var(--gold);
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  padding: 8px 14px; border-radius: 4px;
+  cursor: pointer; transition: all .2s;
+  letter-spacing: 1px;
+}
+
+.add-btn:hover { background: rgba(233,184,74,.18); }
+
+/* ── TABLE ── */
+.table-wrap { overflow-x: auto; }
+
+table {
+  width: 100%; border-collapse: collapse;
+  font-size: 15px;
+}
+
+thead tr {
+  border-bottom: 1px solid var(--border2);
+}
+
+th {
+  font-family: 'DM Mono', monospace;
+  font-size: 14px; letter-spacing: 2px; text-transform: uppercase;
+  color: var(--muted); padding: 10px 14px; text-align: left;
+  white-space: nowrap;
+}
+
+tbody tr {
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+
+tbody tr:hover { background: rgba(255,255,255,.02); }
+
+td {
+  padding: 13px 14px; vertical-align: middle;
+}
+
+.td-title { font-weight: 600; max-width: 260px; }
+.td-title a { color: var(--text); text-decoration: none; }
+.td-title a:hover { color: var(--gold); }
+
+.td-mono {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted);
+}
+
+.td-earn {
+  font-family: 'DM Mono', monospace; font-size: 15px;
+  color: var(--green); font-weight: 500;
+}
+
+.td-earn.pending { color: var(--muted); font-style: italic; }
+
+.badge {
+  display: inline-block;
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  padding: 3px 8px; border-radius: 2px;
+  letter-spacing: 1px; white-space: nowrap;
+}
+
+.badge-won    { background: rgba(52,211,153,.1);  color: var(--green);  border: 1px solid rgba(52,211,153,.2);  }
+.badge-sub    { background: rgba(74,158,255,.1);  color: var(--blue);   border: 1px solid rgba(74,158,255,.2);  }
+.badge-pub    { background: rgba(54,214,191,.1);  color: var(--cyan);   border: 1px solid rgba(54,214,191,.2);  }
+.badge-active { background: rgba(233,184,74,.1);  color: var(--gold);   border: 1px solid rgba(233,184,74,.2);  }
+.badge-done   { background: rgba(139,92,246,.1);  color: var(--purple); border: 1px solid rgba(139,92,246,.2);  }
+
+.delete-row {
+  background: none; border: none; color: var(--muted2);
+  cursor: pointer; font-size: 14px; padding: 2px 6px;
+  transition: color .2s; border-radius: 3px;
+}
+
+.delete-row:hover { color: var(--red); background: rgba(232,93,117,.08); }
+
+.edit-row { background:none; border:none; color:var(--muted2); cursor:pointer; font-size:12px; padding:2px 6px; transition:color .2s; border-radius:3px; }
+.edit-row:hover { color:var(--cyan); background:rgba(54,214,191,.08); }
+.action-cell { display:flex; gap:4px; align-items:center; }
+
+
+.empty-row td {
+  text-align: center; padding: 32px;
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted2);
+}
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(6,8,16,.85); backdrop-filter: blur(4px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 32px;
+  width: 100%; max-width: 480px;
+  animation: modalIn .25s ease;
+}
+
+@keyframes modalIn {
+  from { opacity:0; transform: scale(.96) translateY(8px); }
+  to   { opacity:1; transform: scale(1) translateY(0); }
+}
+
+.modal-title {
+  font-family: 'Manrope', sans-serif;
+  font-size: 24px; letter-spacing: 1px;
+  margin-bottom: 24px; color: var(--text);
+}
+
+.modal-title span { color: var(--gold); }
+
+.form-row { margin-bottom: 16px; }
+
+.form-label {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted); letter-spacing: 2px; text-transform: uppercase;
+  display: block; margin-bottom: 6px;
+}
+
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: 'Manrope', sans-serif; font-size: 14px;
+  outline: none; transition: border-color .2s;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  border-color: rgba(233,184,74,.4);
+}
+
+.form-input::placeholder, .form-textarea::placeholder { color: var(--muted2); }
+
+.form-select option { background: var(--surface2); }
+
+.form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.modal-actions {
+  display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px;
+}
+
+.btn-cancel {
+  background: none; border: 1px solid var(--border2);
+  color: var(--muted); font-family: 'DM Mono', monospace; font-size: 14px;
+  padding: 10px 18px; border-radius: 5px; cursor: pointer; transition: all .2s;
+}
+
+.btn-cancel:hover { border-color: var(--muted); color: var(--text); }
+
+.btn-save {
+  background: var(--gold); border: none;
+  color: #000; font-family: 'DM Mono', monospace; font-size: 14px;
+  font-weight: 500; padding: 10px 22px; border-radius: 5px;
+  cursor: pointer; transition: opacity .2s; letter-spacing: 1px;
+}
+
+.btn-save:hover { opacity: .85; }
+
+/* ── EMPTY STATE ── */
+.empty-section {
+  background: var(--surface);
+  border: 1px dashed var(--border2);
+  border-radius: 10px;
+  padding: 48px 32px;
+  text-align: center;
+}
+
+.empty-emoji { font-size: 32px; margin-bottom: 12px; }
+
+.empty-title {
+  font-family: 'Manrope', sans-serif;
+  font-size: 20px; color: var(--muted); letter-spacing: 1px;
+  margin-bottom: 6px;
+}
+
+.empty-sub {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted2); line-height: 1.7;
+}
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding-top: 28px; margin-top: 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px;
+}
+
+.footer-name {
+  font-family: 'Manrope', sans-serif;
+  font-size: 18px; color: var(--muted); letter-spacing: 1px;
+}
+
+.footer-name span { color: var(--gold); }
+
+.footer-note {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted2);
+}
+
+@media (max-width: 600px) {
+  .hero-top { flex-direction: column; }
+  .total-card { text-align: left; width: 100%; }
+  .form-row-2 { grid-template-columns: 1fr; }
+}
+
+/* ── TABS ── */
+.nav-tabs {
+  display: flex; gap: 4px; margin-bottom: 40px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0; overflow-x: auto;
+  scrollbar-width: none;
+}
+.nav-tabs::-webkit-scrollbar { display: none; }
+
+.nav-tab {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: #9a8e80; padding: 12px 20px;
+  border: none; background: none; cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px; transition: all .2s; white-space: nowrap;
+}
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeUp .25s ease; }
+
+/* ── ROTINA ── */
+.rotina-wrap {
+  display: grid;
+  grid-template-columns: 1fr 360px;
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 860px) {
+  .rotina-wrap { grid-template-columns: 1fr; }
+}
+
+.rotina-left {}
+
+.rotina-group { margin-bottom: 28px; }
+
+.rg-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.rg-title {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  letter-spacing: 3px; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 2px;
+}
+
+.rg-alimentacao { color: #c8a04a; background: rgba(200,160,74,.1); border: 1px solid rgba(200,160,74,.2); }
+.rg-cuidados    { color: var(--blue); background: rgba(74,158,255,.08); border: 1px solid rgba(74,158,255,.2); }
+.rg-crypto      { color: var(--green); background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.2); }
+.rg-macro       { color: var(--red); background: rgba(232,93,117,.08); border: 1px solid rgba(232,93,117,.2); }
+.rg-work        { color: var(--purple); background: rgba(139,92,246,.08); border: 1px solid rgba(139,92,246,.2); }
+
+.reset-btn {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted2); background: none;
+  border: 1px solid var(--muted2); border-radius: 3px;
+  padding: 3px 9px; cursor: pointer; transition: all .2s;
+  letter-spacing: 1px;
+}
+.reset-btn:hover { color: var(--red); border-color: var(--red); }
+
+.rotina-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.rotina-table th.task-th, .rotina-table td:first-child { width: 130px; }
+.rotina-table th:not(.task-th) { width: calc((100% - 130px) / 7); }
+
+.rotina-table th {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  letter-spacing: 1px; text-transform: uppercase;
+  color: var(--muted); padding: 6px 10px; text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.rotina-table th.task-th { text-align: left; }
+
+.rotina-table td {
+  padding: 7px 10px; border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.rotina-table tr:last-child td { border-bottom: none; }
+
+.task-name {
+  font-size: 15px; font-weight: 500;
+  white-space: nowrap;
+}
+
+.task-cb-cell { text-align: center; }
+
+.task-cb {
+  width: 18px; height: 18px;
+  border: 2px solid var(--border2);
+  border-radius: 3px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all .15s; flex-shrink: 0;
+  font-size: 14px; color: transparent;
+  background: var(--surface2);
+}
+
+.task-cb.checked {
+  background: var(--green);
+  border-color: var(--green);
+  color: #000;
+}
+
+.task-cb.disabled {
+  background: var(--border);
+  border-color: var(--border);
+  cursor: default; opacity: .35;
+}
+
+/* ── TASKS SIDE ── */
+.tasks-panel {
+  display: flex; flex-direction: column; gap: 16px;
+  position: sticky; top: 24px;
+}
+
+.tasks-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.tasks-card-header {
+  padding: 14px 16px;
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+
+.tasks-card-title {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  letter-spacing: 2px; text-transform: uppercase;
+}
+
+.tasks-card-title.geral  { color: #e9b84a; }
+.tasks-card-title.facul  { color: var(--blue); }
+
+.add-task-btn {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted); background: none;
+  border: 1px solid var(--border2); border-radius: 3px;
+  padding: 4px 10px; cursor: pointer; transition: all .2s;
+}
+.add-task-btn:hover { color: var(--text); border-color: var(--muted); }
+
+.task-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.task-item:last-child { border-bottom: none; }
+.task-item:hover { background: rgba(255,255,255,.02); }
+
+.task-item-cb {
+  width: 16px; height: 16px; border-radius: 3px;
+  border: 2px solid var(--border2); background: var(--surface2);
+  flex-shrink: 0; cursor: pointer; transition: all .15s;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: transparent;
+}
+.task-item-cb.checked { background: var(--gold); border-color: var(--gold); color: #000; }
+.task-item.facul .task-item-cb.checked { background: var(--blue); border-color: var(--blue); }
+
+.task-item-text {
+  flex: 1; font-size: 15px;
+  transition: color .15s;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0;
+}
+.task-item.done .task-item-text { color: var(--muted); text-decoration: line-through; }
+
+.task-item-deadline {
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted); white-space: nowrap; flex-shrink: 0;
+}
+
+.task-item-deadline.overdue { color: var(--red); }
+.task-item-deadline.soon    { color: var(--gold); }
+
+.task-delete {
+  background: none; border: none; color: var(--muted);
+  cursor: pointer; font-size: 14px; padding: 2px 4px;
+  transition: color .15s; flex-shrink: 0;
+}
+.task-delete:hover { color: var(--red); }
+
+.tasks-empty {
+  padding: 20px 16px; text-align: center;
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  color: var(--muted2);
+}
+
+/* add task inline form */
+.add-task-form {
+  display: none; padding: 12px 16px;
+  border-top: 1px solid var(--border);
+  gap: 8px; flex-direction: column;
+}
+.add-task-form.open { display: flex; }
+
+.add-task-form input, .add-task-form input[type=date] {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 5px; padding: 8px 12px; color: var(--text);
+  font-family: 'Manrope', sans-serif; font-size: 15px;
+  outline: none; width: 100%; transition: border-color .2s;
+}
+.add-task-form input:focus { border-color: rgba(233,184,74,.4); }
+.add-task-form input::placeholder { color: var(--muted2); }
+
+.add-task-actions { display: flex; gap: 6px; justify-content: flex-end; }
+
+.btn-task-save {
+  background: var(--gold); border: none; color: #000;
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  padding: 7px 14px; border-radius: 4px; cursor: pointer;
+  transition: opacity .2s; letter-spacing: 1px;
+}
+.btn-task-save:hover { opacity: .85; }
+
+.btn-task-cancel {
+  background: none; border: 1px solid var(--border2);
+  color: var(--muted); font-family: 'DM Mono', monospace; font-size: 14px;
+  padding: 7px 14px; border-radius: 4px; cursor: pointer; transition: all .2s;
+}
+.btn-task-cancel:hover { color: var(--text); }
+
+
+
+
+/* -- MINDSET -- */
+.mindset-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media (max-width: 700px) { .mindset-layout { grid-template-columns: 1fr; } }
+.mindset-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.mindset-card-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+.mindset-card-title { font-family: 'Manrope', sans-serif; font-size: 22px; letter-spacing: 1px; }
+.mindset-card-title span { color: var(--gold); }
+.mindset-reset-btn { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--red); background: rgba(232,93,117,.08); border: 1px solid rgba(232,93,117,.2); border-radius: 3px; padding: 5px 12px; cursor: pointer; letter-spacing: 1px; transition: all .2s; }
+.mindset-reset-btn:hover { background: rgba(232,93,117,.18); }
+.gratitude-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; border-bottom: 1px solid var(--border); }
+.gratitude-item:last-child { border-bottom: none; }
+.gratitude-num { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--gold); opacity: .6; width: 16px; flex-shrink: 0; }
+.gratitude-input { flex: 1; background: none; border: none; color: var(--text); font-family: 'Manrope', sans-serif; font-size: 14px; outline: none; }
+.gratitude-input::placeholder { color: var(--muted2); }
+.metas-list { padding: 8px 0; min-height: 60px; }
+.meta-item { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid var(--border); transition: background .15s; }
+.meta-item:hover { background: rgba(255,255,255,.02); }
+.meta-item:last-child { border-bottom: none; }
+.meta-cb { width: 17px; height: 17px; border: 2px solid var(--border2); border-radius: 3px; background: var(--surface2); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 14px; color: transparent; flex-shrink: 0; transition: all .15s; }
+.meta-cb.checked { background: var(--gold); border-color: var(--gold); color: #000; }
+.meta-text { flex: 1; font-size: 15px; transition: color .15s; }
+.meta-item.done .meta-text { color: var(--muted); text-decoration: line-through; }
+.meta-del { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 14px; padding: 2px 4px; transition: color .15s; }
+.meta-del:hover { color: var(--red); }
+.meta-empty { padding: 20px; text-align: center; font-family: 'DM Mono', monospace; font-size: 14px; color: var(--muted2); }
+.meta-add-form { display: none; padding: 12px 20px; border-top: 1px solid var(--border); gap: 8px; }
+.meta-add-form.open { display: flex; }
+.meta-add-form input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: 5px; padding: 8px 12px; color: var(--text); font-family: 'Manrope', sans-serif; font-size: 15px; outline: none; transition: border-color .2s; }
+.meta-add-form input:focus { border-color: rgba(233,184,74,.4); }
+.meta-add-form input::placeholder { color: var(--muted2); }
+
+
+/* today column highlight */
+.rotina-table th.today-col { color: var(--gold); background: rgba(233,184,74,.08); border-bottom: 2px solid var(--gold); }
+.rotina-table td.today-col { background: rgba(233,184,74,.04); }
+
+/* ── CORPO ── */
+.corpo-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+@media (max-width: 700px) { .corpo-layout { grid-template-columns: 1fr; } }
+
+.corpo-block { margin-bottom: 32px; }
+.corpo-block-title {
+  font-family: 'Manrope', sans-serif; font-size: 22px; letter-spacing: 1px;
+  margin-bottom: 14px; display: flex; align-items: center; gap: 10px;
+}
+.corpo-block-title span { color: var(--gold); }
+
+.ref-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 32px; }
+@media (max-width: 800px) { .ref-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.ref-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  overflow: hidden; transition: border-color .2s;
+}
+.ref-card:hover { border-color: var(--border2); }
+.ref-card-header {
+  font-family: 'DM Mono', monospace; font-size: 14px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 9px 12px; border-bottom: 1px solid var(--border);
+  font-weight: 500;
+}
+.ref-1 .ref-card-header { color: #e9a0a0; background: rgba(233,160,160,.06); }
+.ref-2 .ref-card-header { color: #e9c97a; background: rgba(233,201,122,.06); }
+.ref-3 .ref-card-header { color: #a0d4a0; background: rgba(160,212,160,.06); }
+.ref-4 .ref-card-header { color: #a0c4e9; background: rgba(160,196,233,.06); }
+.ref-5 .ref-card-header { color: #c4a0e9; background: rgba(196,160,233,.06); }
+
+.ref-items { padding: 8px 0; }
+.ref-item {
+  padding: 6px 12px; font-size: 15px; border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.ref-item:last-child { border-bottom: none; }
+.ref-item:hover { background: rgba(255,255,255,.02); }
+
+.treino-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 800px) { .treino-grid { grid-template-columns: repeat(2, 1fr); } }
+
+.treino-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+  overflow: hidden; transition: border-color .2s;
+}
+.treino-card:hover { border-color: var(--border2); }
+.treino-card-header {
+  font-family: 'DM Mono', monospace; font-size: 14px; letter-spacing: 2px;
+  text-transform: uppercase; padding: 9px 14px; border-bottom: 1px solid var(--border);
+  font-weight: 500;
+}
+.treino-a .treino-card-header { color: #e9a0a0; background: rgba(233,160,160,.06); }
+.treino-b .treino-card-header { color: #e9c97a; background: rgba(233,201,122,.06); }
+.treino-c .treino-card-header { color: #a0d4a0; background: rgba(160,212,160,.06); }
+.treino-d .treino-card-header { color: #a0c4e9; background: rgba(160,196,233,.06); }
+
+.treino-items { padding: 8px 0; }
+.treino-item {
+  border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.treino-item:last-child { border-bottom: none; }
+.treino-item:hover { background: rgba(255,255,255,.02); }
+.treino-item-name {
+  padding: 6px 14px 3px 14px; font-size: 14px; color: var(--text);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.treino-range {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+  letter-spacing: 1px;
+}
+.treino-series {
+  padding: 3px 14px 7px 14px;
+}
+.treino-serie-row {
+  display: flex; align-items: center; gap: 7px;
+}
+.serie-label {
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted);
+  letter-spacing: 1px; flex-shrink: 0;
+}
+.treino-input {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+  color: var(--text); font-family: 'DM Mono', monospace; font-size: 12px;
+  padding: 4px 7px; width: 58px; text-align: center; outline: none;
+  transition: border-color .2s;
+}
+.treino-input:focus { border-color: var(--border2); }
+.treino-input-sep { font-size: 12px; color: var(--muted); }
+.treino-input-unit { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); }
+
+/* ── PORTFOLIO ── */
+.port-section { margin-bottom: 40px; }
+.port-section-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+.port-label {
+  font-family:'DM Mono',monospace; font-size:9px; letter-spacing:3px;
+  text-transform:uppercase; padding:4px 12px; border-radius:2px; display:inline-block;
+}
+.port-label-evm     { color:var(--purple); background:rgba(139,92,246,.1); border:1px solid rgba(139,92,246,.25); }
+.port-label-solana  { color:var(--cyan);   background:rgba(54,214,191,.08); border:1px solid rgba(54,214,191,.2); }
+.port-label-airdrop { color:var(--gold);   background:rgba(233,184,74,.08); border:1px solid rgba(233,184,74,.2); }
+
+.port-table { width:100%; border-collapse:collapse; font-size:12px; }
+.port-table th {
+  font-family:'DM Mono',monospace; font-size:8px; letter-spacing:1.5px;
+  text-transform:uppercase; color:var(--muted); padding:7px 12px;
+  text-align:left; border-bottom:1px solid var(--border2); white-space:nowrap;
+}
+.port-table td { padding:10px 12px; border-bottom:1px solid var(--border); vertical-align:middle; }
+.port-table tbody tr:hover { background:rgba(255,255,255,.02); }
+.port-table tbody tr:last-child td { border-bottom:none; }
+.port-token { font-weight:600; font-size:13px; }
+.port-qty   { font-family:'DM Mono',monospace; font-size:12px; }
+.port-mono  { font-family:'DM Mono',monospace; font-size:11px; color:var(--muted); }
+.port-type  { font-size:12px; }
+.port-badge {
+  display:inline-block; font-family:'DM Mono',monospace; font-size:9px;
+  padding:3px 7px; border-radius:2px; letter-spacing:1px; white-space:nowrap;
+}
+.port-badge-hold   { color:var(--cyan);   background:rgba(54,214,191,.1);  border:1px solid rgba(54,214,191,.2); }
+.port-badge-stake  { color:var(--green);  background:rgba(52,211,153,.1);  border:1px solid rgba(52,211,153,.2); }
+.port-badge-lock   { color:var(--purple); background:rgba(139,92,246,.1);  border:1px solid rgba(139,92,246,.2); }
+.port-badge-nft    { color:var(--gold);   background:rgba(233,184,74,.1);  border:1px solid rgba(233,184,74,.2); }
+.port-badge-lp     { color:var(--blue);   background:rgba(74,158,255,.1);  border:1px solid rgba(74,158,255,.2); }
+.port-badge-other  { color:var(--muted);  background:rgba(84,88,112,.1);   border:1px solid rgba(84,88,112,.2); }
+.port-del { background:none; border:none; color:var(--muted2); cursor:pointer; font-size:12px; padding:2px 4px; transition:color .15s; }
+.port-del:hover { color:var(--red); }
+
+/* ── AIRDROPS ── */
+.air-layout { display: grid; grid-template-columns: 1fr 220px; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .air-layout { grid-template-columns: 1fr; } }
+
+.air-section { margin-bottom: 32px; }
+
+.air-group-label {
+  display: inline-block;
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  letter-spacing: 3px; text-transform: uppercase;
+  padding: 4px 12px; border-radius: 2px; margin-bottom: 10px;
+}
+.air-label-paid    { color: #e9b84a; background: rgba(233,184,74,.1); border: 1px solid rgba(233,184,74,.25); }
+.air-label-claims  { color: var(--green); background: rgba(52,211,153,.08); border: 1px solid rgba(52,211,153,.2); }
+.air-label-free      { color: var(--muted); background: rgba(84,88,112,.1); border: 1px solid rgba(84,88,112,.2); }
+.air-label-important { color: var(--red); background: rgba(232,93,117,.1); border: 1px solid rgba(232,93,117,.25); }
+
+.air-table { width: 100%; border-collapse: collapse; font-size: 14px; margin-bottom: 8px; }
+.air-table th {
+  font-family: 'DM Mono', monospace; font-size: 8px; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--muted); padding: 7px 10px;
+  text-align: left; border-bottom: 1px solid var(--border2); white-space: nowrap;
+}
+.air-table td { padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+.air-table tbody tr:hover { background: rgba(255,255,255,.02); }
+.air-table tbody tr:last-child td { border-bottom: none; }
+
+.air-name { font-weight: 600; font-size: 15px; }
+.air-link { color: var(--cyan); text-decoration: none; font-family: 'DM Mono', monospace; font-size: 14px; }
+.air-link:hover { color: var(--gold); }
+.air-mono { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--muted); }
+.air-activity { font-size: 14px; min-width: 200px; }
+.air-date { font-family: 'DM Mono', monospace; font-size: 14px; color: var(--muted); white-space: nowrap; }
+
+.air-cb {
+  width: 17px; height: 17px; border: 2px solid var(--border2);
+  border-radius: 3px; cursor: pointer; display: inline-flex;
+  align-items: center; justify-content: center;
+  background: var(--surface2); font-size: 14px; color: transparent;
+  transition: all .15s;
+}
+.air-cb.checked { background: var(--green); border-color: var(--green); color: #000; }
+
+.air-delete { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 14px; padding: 2px 4px; transition: color .15s; }
+.air-delete:hover { color: var(--red); }
+
+/* Right panel */
+.air-right { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 24px; }
+
+.air-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+
+.air-panel-header {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.air-panel-title { font-family: 'DM Mono', monospace; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
+
+.legend-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 16px; border-bottom: 1px solid var(--border);
+  font-size: 14px; font-weight: 500;
+}
+.legend-item:last-child { border-bottom: none; }
+.legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+.channel-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 16px; border-bottom: 1px solid var(--border);
+  transition: background .15s;
+}
+.channel-item:last-child { border-bottom: none; }
+.channel-item:hover { background: rgba(255,255,255,.02); }
+.channel-name { font-size: 14px; font-weight: 500; color: var(--text); text-decoration: none; }
+.channel-name:hover { color: var(--gold); }
+.channel-cat {
+  font-family: 'DM Mono', monospace; font-size: 8px;
+  padding: 2px 7px; border-radius: 2px; white-space: nowrap;
+}
+.cat-cr  { color: #e9b84a; background: rgba(233,184,74,.1); border: 1px solid rgba(233,184,74,.2); }
+.cat-yt  { color: var(--red); background: rgba(232,93,117,.1); border: 1px solid rgba(232,93,117,.2); }
+.cat-x   { color: var(--muted); background: rgba(84,88,112,.1); border: 1px solid rgba(84,88,112,.2); }
+
+.add-channel-form { display: none; padding: 10px 14px; border-top: 1px solid var(--border); flex-direction: column; gap: 7px; }
+.add-channel-form.open { display: flex; }
+.add-channel-form input, .add-channel-form select {
+  background: var(--surface2); border: 1px solid var(--border2); border-radius: 5px;
+  padding: 7px 10px; color: var(--text); font-family: 'Manrope', sans-serif; font-size: 14px;
+  outline: none; width: 100%; transition: border-color .2s;
+}
+.add-channel-form input:focus, .add-channel-form select:focus { border-color: rgba(233,184,74,.3); }
+.add-channel-form input::placeholder { color: var(--muted2); }
+.add-channel-form select option { background: var(--surface2); }
+.channel-delete { background: none; border: none; color: var(--muted2); cursor: pointer; font-size: 14px; padding: 2px 3px; transition: color .15s; }
+.channel-delete:hover { color: var(--red); }
+
+/* airdrop modal extras */
+.air-add-btn { display: flex; align-items: center; gap: 6px; background: rgba(233,184,74,.1); border: 1px solid rgba(233,184,74,.25); color: var(--gold); font-family: 'DM Mono', monospace; font-size: 14px; padding: 7px 13px; border-radius: 4px; cursor: pointer; transition: all .2s; letter-spacing: 1px; }
+.air-add-btn:hover { background: rgba(233,184,74,.18); }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-top">
+      <div class="hero-left">
+        <div class="eyebrow">// Web3</div>
+        <div class="hero-name">ON<span>CHAIN</span><br>GIO</div>
+      </div>
+      <div class="total-card">
+        <div class="total-label">Total Earned</div>
+        <div class="total-value" id="totalEarned">$0</div>
+        <div class="total-sub" id="totalSub"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV TABS -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('earnings')">💰 Earnings</button>
+    <button class="nav-tab" onclick="switchTab('rotina')">📅 Rotina</button>
+    <button class="nav-tab" onclick="switchTab('airdrops')">🪂 Airdrops</button>
+    <button class="nav-tab" onclick="switchTab('portfolio')">📊 Portfolio</button>
+    <button class="nav-tab" onclick="switchTab('corpo')">🏋️ Corpo</button>
+  </nav>
+
+  <!-- TAB: EARNINGS -->
+  <div class="tab-content active" id="tab-earnings">
+
+  <!-- STAT GRID -->
+  <div class="stat-grid" id="statGrid">
+    <div class="stat-card">
+      <div class="stat-icon">🏆</div>
+      <span class="stat-val" style="color:var(--gold)" id="statBountyCount">0</span>
+      <span class="stat-lbl">Bounties</span>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">📄</div>
+      <span class="stat-val" style="color:var(--cyan)" id="statReportCount">0</span>
+      <span class="stat-lbl">Reports</span>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">💼</div>
+      <span class="stat-val" style="color:var(--purple)" id="statContractCount">0</span>
+      <span class="stat-lbl">Contracts</span>
+    </div>
+  </div>
+
+  <!-- BOUNTIES -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">🏆 <span>BOUNTIES</span></div>
+      <button class="add-btn" onclick="openModal('bounty')">+ ADD BOUNTY</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Project / Title</th>
+            <th>Platform</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Earned</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="bountyBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- REPORTS -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">📄 <span>REPORTS</span></div>
+      <button class="add-btn" onclick="openModal('report')">+ ADD REPORT</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Protocol</th>
+            <th>Date</th>
+            <th>Status</th>
+            <th>Earned</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="reportBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CONTRACTS -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-title">💼 <span>CONTRACTED WORK</span></div>
+      <button class="add-btn" onclick="openModal('contract')">+ ADD CONTRACT</button>
+    </div>
+    <div id="contractSection"></div>
+  </div>
+
+  </div><!-- /tab-earnings -->
+
+  <!-- TAB: ROTINA -->
+  <div class="tab-content" id="tab-rotina">
+    <div class="rotina-wrap">
+
+      <!-- LEFT: CHECKLIST -->
+      <div class="rotina-left">
+
+        <!-- ALIMENTAÇÃO -->
+        <div class="rotina-group">
+          <div class="rg-header">
+            <span class="rg-title rg-alimentacao">🍽 Alimentação</span>
+            <button class="reset-btn" onclick="resetGroup('alimentacao')">RESET SEMANA</button>
+          </div>
+          <table class="rotina-table">
+            <thead><tr>
+              <th class="task-th">Tarefa</th>
+              <th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th>
+            </tr></thead>
+            <tbody id="rt-alimentacao"></tbody>
+          </table>
+        </div>
+
+        <!-- CUIDADOS -->
+        <div class="rotina-group">
+          <div class="rg-header">
+            <span class="rg-title rg-cuidados">💙 Cuidados</span>
+            <button class="reset-btn" onclick="resetGroup('cuidados')">RESET SEMANA</button>
+          </div>
+          <table class="rotina-table">
+            <thead><tr>
+              <th class="task-th">Tarefa</th>
+              <th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th>
+            </tr></thead>
+            <tbody id="rt-cuidados"></tbody>
+          </table>
+        </div>
+
+        <!-- CRYPTO -->
+        <div class="rotina-group">
+          <div class="rg-header">
+            <span class="rg-title rg-crypto">🌐 Crypto</span>
+            <button class="reset-btn" onclick="resetGroup('crypto')">RESET SEMANA</button>
+          </div>
+          <table class="rotina-table">
+            <thead><tr>
+              <th class="task-th">Tarefa</th>
+              <th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th>
+            </tr></thead>
+            <tbody id="rt-crypto"></tbody>
+          </table>
+        </div>
+
+        <!-- MACRO -->
+        <div class="rotina-group">
+          <div class="rg-header">
+            <span class="rg-title rg-macro">🎓 Macro</span>
+            <button class="reset-btn" onclick="resetGroup('macro')">RESET SEMANA</button>
+          </div>
+          <table class="rotina-table">
+            <thead><tr>
+              <th class="task-th">Tarefa</th>
+              <th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th>
+            </tr></thead>
+            <tbody id="rt-macro"></tbody>
+          </table>
+        </div>
+
+        <!-- WORK DAILY -->
+        <div class="rotina-group">
+          <div class="rg-header">
+            <span class="rg-title rg-work">⚡ Work (Daily)</span>
+            <button class="reset-btn" onclick="resetGroup('work-daily')">RESET SEMANA</button>
+          </div>
+          <table class="rotina-table">
+            <thead><tr>
+              <th class="task-th">Tarefa</th>
+              <th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th><th>Dom</th>
+            </tr></thead>
+            <tbody id="rt-work-daily"></tbody>
+          </table>
+        </div>
+
+
+      </div><!-- /rotina-left -->
+
+      <!-- RIGHT: TASKS PANEL -->
+      <div class="tasks-panel">
+
+        <!-- TAREFAS GERAIS -->
+        <div class="tasks-card">
+          <div class="tasks-card-header">
+            <span class="tasks-card-title geral">⭐ Tarefas Gerais</span>
+            <button class="add-task-btn" onclick="toggleAddForm('geral')">+ ADD</button>
+          </div>
+          <div id="tasks-geral-list"></div>
+          <div class="add-task-form" id="form-geral">
+            <input type="text" id="form-geral-text" placeholder="Descrição da tarefa...">
+            <input type="date" id="form-geral-date">
+            <div class="add-task-actions">
+              <button class="btn-task-cancel" onclick="toggleAddForm('geral')">CANCEL</button>
+              <button class="btn-task-save" onclick="addTask('geral')">SAVE</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAREFAS FACULDADE -->
+        <div class="tasks-card">
+          <div class="tasks-card-header">
+            <span class="tasks-card-title facul">📚 Faculdade</span>
+            <button class="add-task-btn" onclick="toggleAddForm('facul')">+ ADD</button>
+          </div>
+          <div id="tasks-facul-list"></div>
+          <div class="add-task-form" id="form-facul">
+            <input type="text" id="form-facul-text" placeholder="Descrição da tarefa...">
+            <input type="date" id="form-facul-date">
+            <div class="add-task-actions">
+              <button class="btn-task-cancel" onclick="toggleAddForm('facul')">CANCEL</button>
+              <button class="btn-task-save" onclick="addTask('facul')">SAVE</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /tasks-panel -->
+    </div><!-- /rotina-wrap -->
+  </div><!-- /tab-rotina -->
+
+
+
+  <!-- TAB: AIRDROPS -->
+  <div class="tab-content" id="tab-airdrops">
+    <div class="air-layout">
+
+      <!-- LEFT: AIRDROP TABLES -->
+      <div class="air-left">
+
+        <!-- PAGOS -->
+        <div class="air-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span class="air-group-label air-label-paid">💛 Pagos</span>
+            <button class="air-add-btn" onclick="openAirModal('paid')">+ ADD</button>
+          </div>
+          <div class="table-wrap">
+            <table class="air-table">
+              <thead><tr>
+                <th>Projeto</th><th>Rede</th><th>Site</th><th>Categoria</th>
+                <th>Atividade</th><th>Conta / Wallet</th><th>Data</th><th>Diária</th><th></th>
+              </tr></thead>
+              <tbody id="air-paid-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- IMPORTANTES -->
+        <div class="air-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span class="air-group-label air-label-important">🔴 Importantes</span>
+            <button class="air-add-btn" onclick="openAirModal('important')">+ ADD</button>
+          </div>
+          <div class="table-wrap">
+            <table class="air-table">
+              <thead><tr>
+                <th>Projeto</th><th>Rede</th><th>Site</th><th>Categoria</th>
+                <th>Atividade</th><th>Conta / Wallet</th><th>Data</th><th>Diária</th><th></th>
+              </tr></thead>
+              <tbody id="air-important-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- CLAIMS -->
+        <div class="air-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span class="air-group-label air-label-claims">✅ Claims</span>
+            <button class="air-add-btn" onclick="openAirModal('claims')">+ ADD</button>
+          </div>
+          <div class="table-wrap">
+            <table class="air-table">
+              <thead><tr>
+                <th>Projeto</th><th>Rede</th><th>Site</th><th>Categoria</th>
+                <th>Atividade</th><th>Conta / Wallet</th><th>Data</th><th>Diária</th><th></th>
+              </tr></thead>
+              <tbody id="air-claims-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- FREE -->
+        <div class="air-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span class="air-group-label air-label-free">⬜ Free</span>
+            <button class="air-add-btn" onclick="openAirModal('free')">+ ADD</button>
+          </div>
+          <div class="table-wrap">
+            <table class="air-table">
+              <thead><tr>
+                <th>Projeto</th><th>Rede</th><th>Site</th><th>Categoria</th>
+                <th>Atividade</th><th>Conta / Wallet</th><th>Data</th><th>Diária</th><th></th>
+              </tr></thead>
+              <tbody id="air-free-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div><!-- /air-left -->
+
+      <!-- RIGHT: LEGEND + CHANNELS -->
+      <div class="air-right">
+
+        <!-- LEGENDA -->
+        <div class="air-panel">
+          <div class="air-panel-header">
+            <span class="air-panel-title">Legenda</span>
+          </div>
+          <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+            <button onclick="resetDiarias()" style="width:100%;background:rgba(232,93,117,.1);border:1px solid rgba(232,93,117,.25);color:var(--red);font-family:DM Mono,monospace;font-size:9px;letter-spacing:1px;padding:8px;border-radius:4px;cursor:pointer;transition:all .2s" onmouseover="this.style.background='rgba(232,93,117,.2)'" onmouseout="this.style.background='rgba(232,93,117,.1)'">RESET DIÁRIAS</button>
+          </div>
+          <div class="legend-item"><div class="legend-dot" style="background:#e9b84a"></div>Pagos</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--red)"></div>Importantes</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--green)"></div>Claims</div>
+          <div class="legend-item"><div class="legend-dot" style="background:var(--muted)"></div>Free</div>
+        </div>
+
+        <!-- CANAIS -->
+        <div class="air-panel">
+          <div class="air-panel-header">
+            <span class="air-panel-title">Canais</span>
+            <button class="add-task-btn" onclick="toggleChannelForm()">+ ADD</button>
+          </div>
+          <div id="channels-list"></div>
+          <div class="add-channel-form" id="channel-form">
+            <input type="text" id="ch-name" placeholder="Nome do canal...">
+            <input type="text" id="ch-url" placeholder="URL (opcional)">
+            <select id="ch-cat">
+              <option value="CR">CR</option>
+              <option value="YT">YT</option>
+              <option value="X">X</option>
+            </select>
+            <div class="add-task-actions">
+              <button class="btn-task-cancel" onclick="toggleChannelForm()">CANCEL</button>
+              <button class="btn-task-save" onclick="addChannel()">SAVE</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /air-right -->
+    </div>
+  </div><!-- /tab-airdrops -->
+
+  <!-- AIRDROP MODAL -->
+  <div class="modal-overlay" id="airModalOverlay" onclick="closeAirModalOutside(event)">
+    <div class="modal">
+      <div class="modal-title" id="airModalTitle">ADD <span>AIRDROP</span></div>
+      <div id="airModalForm">
+        <div class="form-row"><label class="form-label">Projeto</label><input class="form-input" id="af_name" placeholder="e.g. Kamino"></div>
+        <div class="form-row-2">
+          <div class="form-row"><label class="form-label">Rede</label><input class="form-input" id="af_rede" placeholder="Solana, EVM..."></div>
+          <div class="form-row"><label class="form-label">Categoria</label><input class="form-input" id="af_cat" placeholder="DEX, App..."></div>
+        </div>
+        <div class="form-row"><label class="form-label">Site</label><input class="form-input" id="af_site" placeholder="https://..."></div>
+        <div class="form-row"><label class="form-label">Atividade</label><input class="form-input" id="af_activity" placeholder="O que fazer..."></div>
+        <div class="form-row-2">
+          <div class="form-row"><label class="form-label">Conta / Wallet</label><input class="form-input" id="af_wallet" placeholder="SOL 1, EVM 2..."></div>
+          <div class="form-row"><label class="form-label">Data</label><input class="form-input" id="af_date" placeholder="N/A, Q1 2026..."></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeAirModal()">CANCEL</button>
+        <button class="btn-save" onclick="saveAirdrop()">SAVE</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- TAB: PORTFOLIO -->
+  <div class="tab-content" id="tab-portfolio">
+
+    <!-- EVM -->
+    <div class="port-section">
+      <div class="port-section-header">
+        <span class="port-label port-label-evm">⬡ EVM</span>
+        <button class="air-add-btn" onclick="openPortModal('evm')">+ ADD</button>
+      </div>
+      <div class="table-wrap">
+        <table class="port-table">
+          <thead><tr><th>Token</th><th>Quantidade</th><th>Protocolo</th><th>Tipo da Posição</th><th>Wallet</th><th></th></tr></thead>
+          <tbody id="port-evm-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- SOLANA -->
+    <div class="port-section">
+      <div class="port-section-header">
+        <span class="port-label port-label-solana">◎ Solana</span>
+        <button class="air-add-btn" onclick="openPortModal('solana')">+ ADD</button>
+      </div>
+      <div class="table-wrap">
+        <table class="port-table">
+          <thead><tr><th>Token</th><th>Quantidade</th><th>Protocolo</th><th>Tipo da Posição</th><th>Wallet</th><th></th></tr></thead>
+          <tbody id="port-solana-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- AIRDROPS PORTFOLIO -->
+    <div class="port-section">
+      <div class="port-section-header">
+        <span class="port-label port-label-airdrop">🪂 Airdrops</span>
+        <button class="air-add-btn" onclick="openPortModal('airdrop')">+ ADD</button>
+      </div>
+      <div class="table-wrap">
+        <table class="port-table">
+          <thead><tr><th>Token</th><th>Quantidade</th><th>Protocolo</th><th>Tipo da Posição</th><th>Wallet</th><th></th></tr></thead>
+          <tbody id="port-airdrop-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /tab-portfolio -->
+
+  <!-- PORTFOLIO MODAL -->
+  <div class="modal-overlay" id="portModalOverlay" onclick="closePortModalOutside(event)">
+    <div class="modal">
+      <div class="modal-title" id="portModalTitle">ADD <span>POSITION</span></div>
+      <div id="portModalForm">
+        <div class="form-row"><label class="form-label">Token</label><input class="form-input" id="pf_token" placeholder="e.g. SOL (Solana)"></div>
+        <div class="form-row-2">
+          <div class="form-row"><label class="form-label">Quantidade</label><input class="form-input" id="pf_qty" type="number" step="any" min="0" placeholder="0"></div>
+          <div class="form-row"><label class="form-label">Protocolo</label><input class="form-input" id="pf_protocol" placeholder="N/A, Jupiter..."></div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-row"><label class="form-label">Tipo da Posição</label>
+            <input class="form-input" id="pf_type" placeholder="Hold, Stake, Lock, LP...">
+          </div>
+          <div class="form-row"><label class="form-label">Wallet</label><input class="form-input" id="pf_wallet" placeholder="SOL 1, EVM 1..."></div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closePortModal()">CANCEL</button>
+        <button class="btn-save" onclick="savePort()">SAVE</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: CORPO -->
+  <div class="tab-content" id="tab-corpo">
+    <div class="corpo-block">
+      <div class="corpo-block-title">🍽️ <span>REFEIÇÕES</span></div>
+      <div class="ref-grid">
+        <div class="ref-card ref-1">
+          <div class="ref-card-header">Refeição 1</div>
+          <div class="ref-items">
+            <div class="ref-item">Tapioca com ovo, queijo, presunto e tomate</div>
+            <div class="ref-item">1 Banana com aveia</div>
+          </div>
+        </div>
+        <div class="ref-card ref-2">
+          <div class="ref-card-header">Refeição 2</div>
+          <div class="ref-items">
+            <div class="ref-item">Arroz</div>
+            <div class="ref-item">Feijão</div>
+            <div class="ref-item">Proteína</div>
+          </div>
+        </div>
+        <div class="ref-card ref-3">
+          <div class="ref-card-header">Refeição 3</div>
+          <div class="ref-items">
+            <div class="ref-item">Tapioca com ovo, queijo, presunto e tomate</div>
+            <div class="ref-item">1 Maçã</div>
+          </div>
+        </div>
+        <div class="ref-card ref-4">
+          <div class="ref-card-header">Refeição 4</div>
+          <div class="ref-items">
+            <div class="ref-item">Arroz</div>
+            <div class="ref-item">Feijão</div>
+            <div class="ref-item">Proteína</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="corpo-block">
+      <div class="corpo-block-title">🏋️ <span>TREINOS</span></div>
+      <div class="treino-grid">
+                        <div class="treino-card treino-a">
+          <div class="treino-card-header">Treino A — Peito, Ombro, Tríceps</div>
+          <div class="treino-items">
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Supino Banco 30 graus</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Supino_Banco_30_graus_s1_kg" onchange="saveTreino('treino-a_Supino_Banco_30_graus','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Supino_Banco_30_graus_s1_reps" onchange="saveTreino('treino-a_Supino_Banco_30_graus','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Supino Máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Supino_Maquina_s1_kg" onchange="saveTreino('treino-a_Supino_Maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Supino_Maquina_s1_reps" onchange="saveTreino('treino-a_Supino_Maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Crucifixo Máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Crucifixo_Maquina_s1_kg" onchange="saveTreino('treino-a_Crucifixo_Maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Crucifixo_Maquina_s1_reps" onchange="saveTreino('treino-a_Crucifixo_Maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Elevação lateral</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Elevacao_lateral_s1_kg" onchange="saveTreino('treino-a_Elevacao_lateral','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Elevacao_lateral_s1_reps" onchange="saveTreino('treino-a_Elevacao_lateral','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Elevação lateral cabo</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Elevacao_lateral_cabo_s1_kg" onchange="saveTreino('treino-a_Elevacao_lateral_cabo','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Elevacao_lateral_cabo_s1_reps" onchange="saveTreino('treino-a_Elevacao_lateral_cabo','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Desenvolvimento máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Desenvolvimento_maquina_s1_kg" onchange="saveTreino('treino-a_Desenvolvimento_maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Desenvolvimento_maquina_s1_reps" onchange="saveTreino('treino-a_Desenvolvimento_maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Tríceps francês</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Triceps_frances_s1_kg" onchange="saveTreino('treino-a_Triceps_frances','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Triceps_frances_s1_reps" onchange="saveTreino('treino-a_Triceps_frances','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Tríceps pulley corda</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Triceps_pulley_corda_s1_kg" onchange="saveTreino('treino-a_Triceps_pulley_corda','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Triceps_pulley_corda_s1_reps" onchange="saveTreino('treino-a_Triceps_pulley_corda','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Tríceps máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-a_Triceps_maquina_s1_kg" onchange="saveTreino('treino-a_Triceps_maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-a_Triceps_maquina_s1_reps" onchange="saveTreino('treino-a_Triceps_maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+                <div class="treino-card treino-b">
+          <div class="treino-card-header">Treino B — Costas, Bíceps, Abs</div>
+          <div class="treino-items">
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Pulley frente</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Pulley_frente_s1_kg" onchange="saveTreino('treino-b_Pulley_frente','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Pulley_frente_s1_reps" onchange="saveTreino('treino-b_Pulley_frente','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Remada aberta máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Remada_aberta_maquina_s1_kg" onchange="saveTreino('treino-b_Remada_aberta_maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Remada_aberta_maquina_s1_reps" onchange="saveTreino('treino-b_Remada_aberta_maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Remada baixa</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Remada_baixa_s1_kg" onchange="saveTreino('treino-b_Remada_baixa','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Remada_baixa_s1_reps" onchange="saveTreino('treino-b_Remada_baixa','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Crucifixo invertido</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Crucifixo_invertido_s1_kg" onchange="saveTreino('treino-b_Crucifixo_invertido','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Crucifixo_invertido_s1_reps" onchange="saveTreino('treino-b_Crucifixo_invertido','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Rosca Direta</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Rosca_Direta_s1_kg" onchange="saveTreino('treino-b_Rosca_Direta','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Rosca_Direta_s1_reps" onchange="saveTreino('treino-b_Rosca_Direta','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Rosca Scott Máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Rosca_Scott_Maquina_s1_kg" onchange="saveTreino('treino-b_Rosca_Scott_Maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Rosca_Scott_Maquina_s1_reps" onchange="saveTreino('treino-b_Rosca_Scott_Maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Rosca Banco 45 graus</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Rosca_Banco_45_graus_s1_kg" onchange="saveTreino('treino-b_Rosca_Banco_45_graus','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Rosca_Banco_45_graus_s1_reps" onchange="saveTreino('treino-b_Rosca_Banco_45_graus','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Abdominal máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-b_Abdominal_maquina_s1_kg" onchange="saveTreino('treino-b_Abdominal_maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-b_Abdominal_maquina_s1_reps" onchange="saveTreino('treino-b_Abdominal_maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="treino-card treino-c">
+          <div class="treino-card-header">Treino C — Perna</div>
+          <div class="treino-items">
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Cadeira extensora</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-c_Cadeira_extensora_s1_kg" onchange="saveTreino('treino-c_Cadeira_extensora','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-c_Cadeira_extensora_s1_reps" onchange="saveTreino('treino-c_Cadeira_extensora','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Leg press sentado</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-c_Leg_press_sentado_s1_kg" onchange="saveTreino('treino-c_Leg_press_sentado','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-c_Leg_press_sentado_s1_reps" onchange="saveTreino('treino-c_Leg_press_sentado','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Cadeira flexora</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-c_Cadeira_flexora_s1_kg" onchange="saveTreino('treino-c_Cadeira_flexora','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-c_Cadeira_flexora_s1_reps" onchange="saveTreino('treino-c_Cadeira_flexora','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Panturrilha sentado</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-c_Panturrilha_sentado_s1_kg" onchange="saveTreino('treino-c_Panturrilha_sentado','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-c_Panturrilha_sentado_s1_reps" onchange="saveTreino('treino-c_Panturrilha_sentado','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Panturrilha em pé</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-c_Panturrilha_em_pe_s1_kg" onchange="saveTreino('treino-c_Panturrilha_em_pe','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-c_Panturrilha_em_pe_s1_reps" onchange="saveTreino('treino-c_Panturrilha_em_pe','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+                <div class="treino-card treino-d">
+          <div class="treino-card-header">Treino D — Reduzido</div>
+          <div class="treino-items">
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Elevação lateral</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Elevacao_lateral_s1_kg" onchange="saveTreino('treino-d_Elevacao_lateral','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Elevacao_lateral_s1_reps" onchange="saveTreino('treino-d_Elevacao_lateral','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Remada aberta máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Remada_aberta_maquina_s1_kg" onchange="saveTreino('treino-d_Remada_aberta_maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Remada_aberta_maquina_s1_reps" onchange="saveTreino('treino-d_Remada_aberta_maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Pulley frente</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Pulley_frente_s1_kg" onchange="saveTreino('treino-d_Pulley_frente','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Pulley_frente_s1_reps" onchange="saveTreino('treino-d_Pulley_frente','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Supino Máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Supino_Maquina_s1_kg" onchange="saveTreino('treino-d_Supino_Maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Supino_Maquina_s1_reps" onchange="saveTreino('treino-d_Supino_Maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Crucifixo Máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Crucifixo_Maquina_s1_kg" onchange="saveTreino('treino-d_Crucifixo_Maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Crucifixo_Maquina_s1_reps" onchange="saveTreino('treino-d_Crucifixo_Maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Tríceps pulley corda</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Triceps_pulley_corda_s1_kg" onchange="saveTreino('treino-d_Triceps_pulley_corda','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Triceps_pulley_corda_s1_reps" onchange="saveTreino('treino-d_Triceps_pulley_corda','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Rosca Scott Máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Rosca_Scott_Maquina_s1_kg" onchange="saveTreino('treino-d_Rosca_Scott_Maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Rosca_Scott_Maquina_s1_reps" onchange="saveTreino('treino-d_Rosca_Scott_Maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+            <div class="treino-item">
+              <div class="treino-item-name">
+                <span>Abdominal máquina</span>
+                <span class="treino-range">6–8 REPS</span>
+              </div>
+              <div class="treino-series">
+                <div class="treino-serie-row">
+                  <span class="serie-label">ÚLTIMA</span>
+                  <input class="treino-input" type="number" min="0" step="0.5" placeholder="kg" id="treino-d_Abdominal_maquina_s1_kg" onchange="saveTreino('treino-d_Abdominal_maquina','s1','kg',this.value)">
+                  <span class="treino-input-sep">×</span>
+                  <input class="treino-input" type="number" min="0" step="1" placeholder="reps" id="treino-d_Abdominal_maquina_s1_reps" onchange="saveTreino('treino-d_Abdominal_maquina','s1','reps',this.value)">
+                  <span class="treino-input-unit">reps</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer>
+    <div class="footer-name">ON<span>CHAIN</span>GIO</div>
+    <div class="footer-note">// data stored locally in your browser</div>
+  </footer>
+
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal">
+    <div class="modal-title" id="modalTitle">ADD <span>ENTRY</span></div>
+    <div id="modalForm"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">CANCEL</button>
+      <button class="btn-save" onclick="saveEntry()">SAVE</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Storage ──
+function load(key) {
+  try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; }
+}
+
+function save(key, data) {
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+}
+
+let bounties  = load('ocg_bounties');
+let reports   = load('ocg_reports');
+let contracts = load('ocg_contracts');
+
+// Pre-load the 2 existing reports
+if (reports.length === 0) {
+  reports = [
+    { id: Date.now()-2, title: 'Why Titan Exchange Will Win', protocol: 'Titan Exchange', date: '2026-02-10', status: 'published', earned: 0, link: 'https://paragraph.com/@onchaingio/titanexchange-report' },
+    { id: Date.now()-1, title: 'OnRe: Bringing the $800B Reinsurance Market to Solana', protocol: 'OnRe', date: '2026-02-24', status: 'published', earned: 0, link: 'https://paragraph.com/@onchaingio/onre-report' },
+  ];
+  save('ocg_reports', reports);
+}
+
+// ── Render ──
+function renderAll() {
+  renderBounties();
+  renderReports();
+  renderContracts();
+  renderStats();
+}
+
+function fmt(val) {
+  if (!val || val == 0) return '—';
+  return '$' + parseFloat(val).toLocaleString('en-US', {minimumFractionDigits:0, maximumFractionDigits:2});
+}
+
+function fmtDate(d) {
+  if (!d) return '—';
+  const [y,m,day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[parseInt(m)-1] + ' ' + day + ', ' + y;
+}
+
+function statusBadge(s) {
+  const map = {
+    won:       '<span class="badge badge-won">WON</span>',
+    submitted: '<span class="badge badge-sub">SUBMITTED</span>',
+    published: '<span class="badge badge-pub">PUBLISHED</span>',
+    active:    '<span class="badge badge-active">ACTIVE</span>',
+    completed: '<span class="badge badge-done">COMPLETED</span>',
+  };
+  return map[s] || `<span class="badge badge-sub">${s.toUpperCase()}</span>`;
+}
+
+function renderBounties() {
+  const tbody = document.getElementById('bountyBody');
+  if (bounties.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No bounties yet — add your first one above.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = bounties.map((b,i) => `
+    <tr>
+      <td class="td-title">${b.link ? `<a href="${b.link}" target="_blank">${b.title}</a>` : b.title}</td>
+      <td class="td-mono">${b.platform || '—'}</td>
+      <td class="td-mono">${fmtDate(b.date)}</td>
+      <td>${statusBadge(b.status)}</td>
+      <td class="td-earn ${b.earned === '' || b.earned === null || b.earned === undefined ? 'pending' : ''}">${b.earned === '' || b.earned === null || b.earned === undefined ? 'pending' : fmt(b.earned)}</td>
+      <td><div class="action-cell"><button class="edit-row" onclick="editEntry('bounty',${i})">✎</button><button class="delete-row" onclick="deleteEntry('bounty',${i})">✕</button></div></td>
+    </tr>
+  `).join('');
+}
+
+function renderReports() {
+  const tbody = document.getElementById('reportBody');
+  if (reports.length === 0) {
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No reports yet — add your first one above.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = reports.map((r,i) => `
+    <tr>
+      <td class="td-title">${r.link ? `<a href="${r.link}" target="_blank">${r.title}</a>` : r.title}</td>
+      <td class="td-mono">${r.protocol || '—'}</td>
+      <td class="td-mono">${fmtDate(r.date)}</td>
+      <td>${statusBadge(r.status)}</td>
+      <td class="td-earn">${r.earned === '' || r.earned === null || r.earned === undefined ? '—' : fmt(r.earned)}</td>
+      <td><div class="action-cell"><button class="edit-row" onclick="editEntry('report',${i})">✎</button><button class="delete-row" onclick="deleteEntry('report',${i})">✕</button></div></td>
+    </tr>
+  `).join('');
+}
+
+function renderContracts() {
+  const wrap = document.getElementById('contractSection');
+  if (contracts.length === 0) {
+    wrap.innerHTML = `
+      <div class="empty-section">
+        <div class="empty-emoji">🔒</div>
+        <div class="empty-title">NO CONTRACTS YET</div>
+        <div class="empty-sub">This is where your contracted work will appear.<br>Click "+ ADD CONTRACT" when you land your first deal.</div>
+      </div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>Client / Protocol</th><th>Scope</th><th>Start</th><th>Type</th><th>Value</th><th></th>
+    </tr></thead>
+    <tbody>${contracts.map((c,i) => `
+      <tr>
+        <td class="td-title">${c.client}</td>
+        <td class="td-mono">${c.scope || '—'}</td>
+        <td class="td-mono">${fmtDate(c.date)}</td>
+        <td><span class="badge ${c.type==='salary'?'badge-active':'badge-sub'}">${c.type==='salary'?'SALÁRIO':'FREELANCE'}</span></td>
+        <td class="td-earn">${fmt(c.value)}</td>
+        <td><div class="action-cell"><button class="edit-row" onclick="editEntry('contract',${i})">✎</button><button class="delete-row" onclick="deleteEntry('contract',${i})">✕</button></div></td>
+      </tr>
+    `).join('')}</tbody>
+  </table></div>`;
+}
+
+function renderStats() {
+  const bEarn = bounties.reduce((s,b) => s + (parseFloat(b.earned)||0), 0);
+  const rEarn = reports.reduce((s,r) => s + (parseFloat(r.earned)||0), 0);
+  const cEarn = contracts.reduce((s,c) => s + (parseFloat(c.value)||0), 0);
+  const total = bEarn + rEarn + cEarn;
+
+  document.getElementById('totalEarned').textContent = total > 0 ? '$' + total.toLocaleString() : '$0';
+  document.getElementById('statBountyCount').textContent = bounties.length;
+  document.getElementById('statReportCount').textContent = reports.length;
+  document.getElementById('statContractCount').textContent = contracts.length;
+
+  // year breakdown
+  const byYear = {};
+  const addToYear = (date, val) => {
+    if (!date || !val) return;
+    const y = date.substring(0, 4);
+    if (!y || isNaN(parseInt(y))) return;
+    byYear[y] = (byYear[y] || 0) + (parseFloat(val) || 0);
+  };
+  bounties.forEach(b => addToYear(b.date, b.earned));
+  reports.forEach(r => addToYear(r.date, r.earned));
+  contracts.forEach(c => addToYear(c.date, c.value));
+
+  const sub = document.getElementById('totalSub');
+  const years = Object.keys(byYear).sort();
+  if (years.length > 0) {
+    sub.innerHTML = years.map(y =>
+      `<div class="total-year-row"><span>${y}</span><span>$${byYear[y].toLocaleString()}</span></div>`
+    ).join('');
+  } else {
+    sub.innerHTML = '';
+  }
+}
+
+// ── Modal ──
+let currentType = '';
+
+const FORMS = {
+  bounty: `
+    <div class="form-row"><label class="form-label">Title / Project</label><input class="form-input" id="f_title" placeholder="e.g. Titan Exchange Deep Dive"></div>
+    <div class="form-row-2">
+      <div class="form-row"><label class="form-label">Platform</label><input class="form-input" id="f_platform" placeholder="Superteam, Questbook..."></div>
+      <div class="form-row"><label class="form-label">Date</label><input class="form-input" id="f_date" type="date"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-row"><label class="form-label">Status</label>
+        <select class="form-select" id="f_status">
+          <option value="submitted">Submitted</option>
+          <option value="won">Won</option>
+        </select>
+      </div>
+      <div class="form-row"><label class="form-label">Earned (USD)</label><input class="form-input" id="f_earned" type="number" min="0" placeholder="0"></div>
+    </div>
+    <div class="form-row"><label class="form-label">Link (optional)</label><input class="form-input" id="f_link" placeholder="https://..."></div>
+  `,
+  report: `
+    <div class="form-row"><label class="form-label">Report Title</label><input class="form-input" id="f_title" placeholder="e.g. Why Kamino Will Win"></div>
+    <div class="form-row-2">
+      <div class="form-row"><label class="form-label">Protocol</label><input class="form-input" id="f_protocol" placeholder="e.g. Kamino"></div>
+      <div class="form-row"><label class="form-label">Date</label><input class="form-input" id="f_date" type="date"></div>
+    </div>
+    <div class="form-row-2">
+      <div class="form-row"><label class="form-label">Status</label>
+        <select class="form-select" id="f_status">
+          <option value="published">Published</option>
+          <option value="submitted">Submitted</option>
+        </select>
+      </div>
+      <div class="form-row"><label class="form-label">Earned (USD)</label><input class="form-input" id="f_earned" type="number" min="0" placeholder="0"></div>
+    </div>
+    <div class="form-row"><label class="form-label">Paragraph Link (optional)</label><input class="form-input" id="f_link" placeholder="https://paragraph.com/..."></div>
+  `,
+  contract: `
+    <div class="form-row"><label class="form-label">Client / Protocol</label><input class="form-input" id="f_client" placeholder="e.g. Kamino Finance"></div>
+    <div class="form-row"><label class="form-label">Scope of Work</label><input class="form-input" id="f_scope" placeholder="e.g. Monthly research reports"></div>
+    <div class="form-row-2">
+      <div class="form-row"><label class="form-label">Start Date</label><input class="form-input" id="f_date" type="date"></div>
+      <div class="form-row"><label class="form-label">Type</label>
+        <select class="form-select" id="f_type">
+          <option value="salary">Salário Mensal</option>
+          <option value="freelance">Freelance</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row"><label class="form-label">Value (USD)</label><input class="form-input" id="f_value" type="number" min="0" placeholder="0"></div>
+  `,
+};
+
+const TITLES = {
+  bounty: 'ADD <span>BOUNTY</span>',
+  report: 'ADD <span>REPORT</span>',
+  contract: 'ADD <span>CONTRACT</span>',
+};
+
+function openModal(type) {
+  currentType = type;
+  document.getElementById('modalTitle').innerHTML = TITLES[type];
+  document.getElementById('modalForm').innerHTML = FORMS[type];
+  document.getElementById('modalOverlay').classList.add('open');
+  // Set today's date
+  const d = document.getElementById('f_date');
+  if (d) d.value = new Date().toISOString().split('T')[0];
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingIdx = null;
+}
+
+function closeModalOutside(e) {
+  if (e.target === document.getElementById('modalOverlay')) closeModal();
+}
+
+function saveEntry() {
+  const g = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const isEdit = editingIdx !== null;
+
+  if (currentType === 'bounty') {
+    const title = g('f_title'); if (!title) return;
+    const bEarnedRaw = g('f_earned');
+    const entry = { id: isEdit ? bounties[editingIdx].id : Date.now(), title, platform: g('f_platform'), date: g('f_date'), status: g('f_status'), earned: bEarnedRaw === '' ? null : parseFloat(bEarnedRaw), link: g('f_link') };
+    if (isEdit) bounties[editingIdx] = entry; else bounties.push(entry);
+    save('ocg_bounties', bounties);
+  } else if (currentType === 'report') {
+    const title = g('f_title'); if (!title) return;
+    const rEarnedRaw = g('f_earned');
+    const entry = { id: isEdit ? reports[editingIdx].id : Date.now(), title, protocol: g('f_protocol'), date: g('f_date'), status: g('f_status'), earned: rEarnedRaw === '' ? null : parseFloat(rEarnedRaw), link: g('f_link') };
+    if (isEdit) reports[editingIdx] = entry; else reports.push(entry);
+    save('ocg_reports', reports);
+  } else if (currentType === 'contract') {
+    const client = g('f_client'); if (!client) return;
+    const entry = { id: isEdit ? contracts[editingIdx].id : Date.now(), client, scope: g('f_scope'), date: g('f_date'), type: g('f_type'), value: parseFloat(g('f_value'))||0 };
+    if (isEdit) contracts[editingIdx] = entry; else contracts.push(entry);
+    save('ocg_contracts', contracts);
+  }
+
+  editingIdx = null;
+  closeModal();
+  renderAll();
+}
+
+function deleteEntry(type, idx) {
+  if (type === 'bounty')   { bounties.splice(idx,1);   save('ocg_bounties', bounties); }
+  if (type === 'report')   { reports.splice(idx,1);    save('ocg_reports', reports); }
+  if (type === 'contract') { contracts.splice(idx,1);  save('ocg_contracts', contracts); }
+  renderAll();
+}
+
+let editingIdx = null;
+
+function editEntry(type, idx) {
+  editingIdx = idx;
+  currentType = type;
+  const EDIT_TITLES = { bounty: 'EDIT <span>BOUNTY</span>', report: 'EDIT <span>REPORT</span>', contract: 'EDIT <span>CONTRACT</span>' };
+  document.getElementById('modalTitle').innerHTML = EDIT_TITLES[type];
+  document.getElementById('modalForm').innerHTML = FORMS[type];
+  document.getElementById('modalOverlay').classList.add('open');
+  // Pre-fill fields
+  const s = id => { const el = document.getElementById(id); if (el) return el; };
+  if (type === 'bounty') {
+    const b = bounties[idx];
+    if (s('f_title')) s('f_title').value = b.title || '';
+    if (s('f_platform')) s('f_platform').value = b.platform || '';
+    if (s('f_date')) s('f_date').value = b.date || '';
+    if (s('f_status')) s('f_status').value = b.status || 'submitted';
+    if (s('f_earned')) s('f_earned').value = b.earned != null ? b.earned : '';
+    if (s('f_link')) s('f_link').value = b.link || '';
+  } else if (type === 'report') {
+    const r = reports[idx];
+    if (s('f_title')) s('f_title').value = r.title || '';
+    if (s('f_protocol')) s('f_protocol').value = r.protocol || '';
+    if (s('f_date')) s('f_date').value = r.date || '';
+    if (s('f_status')) s('f_status').value = r.status || 'published';
+    if (s('f_earned')) s('f_earned').value = r.earned != null ? r.earned : '';
+    if (s('f_link')) s('f_link').value = r.link || '';
+  } else if (type === 'contract') {
+    const ct = contracts[idx];
+    if (s('f_client')) s('f_client').value = ct.client || '';
+    if (s('f_scope')) s('f_scope').value = ct.scope || '';
+    if (s('f_date')) s('f_date').value = ct.date || '';
+    if (s('f_type')) s('f_type').value = ct.type || 'salary';
+    if (s('f_value')) s('f_value').value = ct.value || '';
+  }
+}
+
+function editAir(group, idx) {
+  editingIdx = idx;
+  currentAirGroup = '__edit__' + group;
+  const labels = { paid:'PAGOS', important:'IMPORTANTES', claims:'CLAIMS', free:'FREE' };
+  document.getElementById('airModalTitle').innerHTML = 'EDIT <span>' + labels[group] + '</span>';
+  document.getElementById('airModalOverlay').classList.add('open');
+  const data = group === 'paid' ? airPaid : group === 'important' ? airImportant : group === 'claims' ? airClaims : airFree;
+  const a = data[idx];
+  const s = id => document.getElementById(id);
+  if (s('af_name')) s('af_name').value = a.name || '';
+  if (s('af_rede')) s('af_rede').value = a.rede || '';
+  if (s('af_cat')) s('af_cat').value = a.cat || '';
+  if (s('af_site')) s('af_site').value = a.site || '';
+  if (s('af_activity')) s('af_activity').value = a.activity || '';
+  if (s('af_wallet')) s('af_wallet').value = a.wallet || '';
+  if (s('af_date')) s('af_date').value = a.date || '';
+}
+
+function editPort(group, idx) {
+  editingIdx = idx;
+  currentPortGroup = '__edit__' + group;
+  const labels = { evm:'EVM', solana:'SOLANA', airdrop:'AIRDROPS' };
+  document.getElementById('portModalTitle').innerHTML = 'EDIT <span>' + labels[group] + '</span>';
+  document.getElementById('portModalOverlay').classList.add('open');
+  const data = group === 'evm' ? portEvm : group === 'solana' ? portSolana : portAirdrop;
+  const p = data[idx];
+  const s = id => document.getElementById(id);
+  if (s('pf_token')) s('pf_token').value = p.token || '';
+  if (s('pf_qty')) s('pf_qty').value = p.qty || '';
+  if (s('pf_protocol')) s('pf_protocol').value = p.protocol || '';
+  if (s('pf_type')) s('pf_type').value = p.type || '';
+  if (s('pf_wallet')) s('pf_wallet').value = p.wallet || '';
+}
+
+// ── Tab switching ──
+function switchTab(id) {
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    if (t.getAttribute('onclick').includes(id)) t.classList.add('active');
+  });
+}
+
+// ── ROTINA ──
+// Schema: group -> [ {name, days: [bool x N]} ]
+// days array length = number of day columns for that group
+const ROTINA_GROUPS = {
+  'alimentacao': {
+    cols: ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+    tasks: [
+      { name: 'Refeição 1', avail: [1,1,1,1,1,0,0] },
+      { name: 'Refeição 2', avail: [1,1,1,1,1,0,0] },
+      { name: 'Refeição 3', avail: [1,1,1,1,1,0,0] },
+      { name: 'Refeição 4', avail: [1,1,1,1,1,0,0] },
+    ]
+  },
+  'cuidados': {
+    cols: ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+    tasks: [
+      { name: 'Academia',    avail: [0,1,1,1,1,0,0] },
+      { name: '2,5L de água',avail: [1,1,1,1,1,1,1] },
+      { name: 'Suplementos', avail: [1,1,1,1,1,0,0] },
+      { name: 'Alongamento', avail: [1,1,1,1,1,1,1] },
+    ]
+  },
+  'crypto': {
+    cols: ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+    tasks: [
+      { name: 'Airdrops', avail: [1,1,1,1,1,1,1] },
+    ]
+  },
+  'macro': {
+    cols: ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+    tasks: [
+      { name: 'Trabalho',  avail: [1,1,1,1,1,0,0] },
+      { name: 'Faculdade', avail: [1,1,1,1,1,0,0] },
+    ]
+  },
+  'work-daily': {
+    cols: ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+    tasks: [
+      { name: 'Reply Guy', avail: [1,1,1,1,1,1,1] },
+      { name: 'Posts',     avail: [1,1,1,1,1,1,1] },
+      { name: 'Research',  avail: [1,1,1,1,1,0,0] },
+    ]
+  },
+
+};
+
+function rotinaKey(group) { return 'ocg_rotina_' + group; }
+
+function loadRotina(group) {
+  try { return JSON.parse(localStorage.getItem(rotinaKey(group))) || {}; } catch { return {}; }
+}
+
+function saveRotina(group, data) {
+  try { localStorage.setItem(rotinaKey(group), JSON.stringify(data)); } catch {}
+  if (window.fbSet) window.fbSet(rotinaKey(group), data);
+}
+
+function renderRotina() {
+  const jsDay = new Date().getDay();
+  const todayCol = jsDay === 0 ? 6 : jsDay - 1;
+
+  document.querySelectorAll('.rotina-table').forEach(table => {
+    table.querySelectorAll('thead th').forEach((th, i) => {
+      if (i === 0) return;
+      if (i - 1 === todayCol) th.classList.add('today-col');
+      else th.classList.remove('today-col');
+    });
+  });
+
+  Object.entries(ROTINA_GROUPS).forEach(([gid, g]) => {
+    const tbody = document.getElementById('rt-' + gid);
+    if (!tbody) return;
+    const state = loadRotina(gid);
+    tbody.innerHTML = g.tasks.map((task, ti) => {
+      const cells = g.cols.map((col, ci) => {
+        const isToday = ci === todayCol ? ' today-col' : '';
+        if (!task.avail[ci]) {
+          return `<td class="task-cb-cell${isToday}"><div class="task-cb disabled"></div></td>`;
+        }
+        const key = ti + '-' + ci;
+        const checked = state[key] ? 'checked' : '';
+        return `<td class="task-cb-cell${isToday}">
+          <div class="task-cb ${checked}" onclick="toggleRotina('${gid}','${key}',this)">
+            ${checked ? '✓' : ''}
+          </div>
+        </td>`;
+      }).join('');
+      return `<tr><td class="task-name">${task.name}</td>${cells}</tr>`;
+    }).join('');
+  });
+}
+
+function toggleRotina(gid, key, el) {
+  const state = loadRotina(gid);
+  const checked = !state[key];
+  state[key] = checked;
+  saveRotina(gid, state);
+  el.classList.toggle('checked', checked);
+  el.textContent = checked ? '✓' : '';
+}
+
+function resetGroup(gid) {
+  if (!confirm('Resetar semana de ' + gid + '?')) return;
+  try { localStorage.removeItem(rotinaKey(gid)); } catch {}
+  renderRotina();
+}
+
+// ── TASKS PANEL ──
+function tasksKey(cat) { return 'ocg_tasks_' + cat; }
+function loadTasks(cat) { try { return JSON.parse(localStorage.getItem(tasksKey(cat))) || []; } catch { return []; } }
+function saveTasks(cat, data) {
+  try { localStorage.setItem(tasksKey(cat), JSON.stringify(data)); } catch {}
+  if (window.fbSet) window.fbSet(tasksKey(cat), data);
+}
+
+function renderTasks() {
+  ['geral','facul'].forEach(cat => {
+    const wrap = document.getElementById('tasks-' + cat + '-list');
+    const tasks = loadTasks(cat);
+    if (tasks.length === 0) {
+      wrap.innerHTML = `<div class="tasks-empty">Nenhuma tarefa ainda.</div>`;
+      return;
+    }
+    wrap.innerHTML = tasks.map((t, i) => {
+      const deadlineStr = formatDeadline(t.deadline);
+      const deadlineClass = getDeadlineClass(t.deadline);
+      return `<div class="task-item ${cat} ${t.done ? 'done' : ''}">
+        <div class="task-item-cb ${t.done ? 'checked' : ''}" onclick="toggleTask('${cat}',${i})">
+          ${t.done ? '✓' : ''}
+        </div>
+        <div class="task-item-text">${t.text}</div>
+        ${deadlineStr ? `<div class="task-item-deadline ${deadlineClass}">${deadlineStr}</div>` : ''}
+        <button class="task-delete" onclick="deleteTask('${cat}',${i})">✕</button>
+      </div>`;
+    }).join('');
+  });
+}
+
+function formatDeadline(d) {
+  if (!d) return '';
+  const [y,m,day] = d.split('-');
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return months[parseInt(m)-1] + ' ' + day;
+}
+
+function getDeadlineClass(d) {
+  if (!d) return '';
+  const diff = (new Date(d) - new Date()) / (1000*60*60*24);
+  if (diff < 0) return 'overdue';
+  if (diff <= 3) return 'soon';
+  return '';
+}
+
+function toggleAddForm(cat) {
+  const form = document.getElementById('form-' + cat);
+  form.classList.toggle('open');
+  if (form.classList.contains('open')) {
+    document.getElementById('form-' + cat + '-text').focus();
+    const d = document.getElementById('form-' + cat + '-date');
+    if (d && !d.value) d.value = new Date().toISOString().split('T')[0];
+  }
+}
+
+function addTask(cat) {
+  const text = document.getElementById('form-' + cat + '-text').value.trim();
+  if (!text) return;
+  const deadline = document.getElementById('form-' + cat + '-date').value;
+  const tasks = loadTasks(cat);
+  tasks.push({ text, deadline, done: false });
+  saveTasks(cat, tasks);
+  document.getElementById('form-' + cat + '-text').value = '';
+  document.getElementById('form-' + cat + '-date').value = '';
+  toggleAddForm(cat);
+  renderTasks();
+}
+
+function toggleTask(cat, i) {
+  const tasks = loadTasks(cat);
+  tasks[i].done = !tasks[i].done;
+  saveTasks(cat, tasks);
+  renderTasks();
+}
+
+function deleteTask(cat, i) {
+  const tasks = loadTasks(cat);
+  tasks.splice(i, 1);
+  saveTasks(cat, tasks);
+  renderTasks();
+}
+
+// ── AIRDROPS ──
+function airLoad(key) { try { return JSON.parse(localStorage.getItem(key)) || []; } catch { return []; } }
+function airSave(key, data) {
+  try { localStorage.setItem(key, JSON.stringify(data)); } catch {}
+  if (window.fbSet) window.fbSet(key, data);
+}
+
+let airPaid      = airLoad('ocg_air_paid');
+let airImportant = airLoad('ocg_air_important');
+let airClaims    = airLoad('ocg_air_claims');
+let airFree      = airLoad('ocg_air_free');
+
+
+let channels  = airLoad('ocg_channels');
+
+
+
+function renderAirTable(group, bodyId) {
+  const tbody = document.getElementById(bodyId);
+  if (!tbody) return;
+  const data = group === 'paid' ? airPaid : group === 'important' ? airImportant : group === 'claims' ? airClaims : airFree;
+  const storageKey = 'ocg_air_' + group;
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:20px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2)">Nenhum projeto ainda.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = data.map((a, i) => {
+    const cbKey = storageKey + '_cb_' + i;
+    const checked = localStorage.getItem(cbKey) === '1';
+    return `<tr>
+      <td class="air-name">${a.name}</td>
+      <td class="air-mono">${a.rede||'—'}</td>
+      <td>${a.site ? `<a href="${a.site}" target="_blank" class="air-link">${a.site.replace('https://','').split('/')[0]}</a>` : '—'}</td>
+      <td class="air-mono">${a.cat||'—'}</td>
+      <td class="air-activity">${a.activity||'—'}</td>
+      <td class="air-mono">${a.wallet||'—'}</td>
+      <td class="air-date">${a.date||'N/A'}</td>
+      <td style="text-align:center"><div class="air-cb ${checked?'checked':''}" onclick="toggleAirCb('${storageKey}','${cbKey}',this)">${checked?'✓':''}</div></td>
+      <td><div class="action-cell"><button class="edit-row" onclick="editAir('${group}',${i})">✎</button><button class="air-delete" onclick="deleteAir('${group}',${i})">✕</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderAllAir() {
+  renderAirTable('paid',      'air-paid-body');
+  renderAirTable('important', 'air-important-body');
+  renderAirTable('claims',    'air-claims-body');
+  renderAirTable('free',      'air-free-body');
+  renderChannels();
+}
+
+function resetDiarias() {
+  if (!confirm('Resetar todas as diárias?')) return;
+  Object.keys(localStorage).forEach(k => {
+    if (k.startsWith('ocg_air_') && k.includes('_cb_')) {
+      localStorage.removeItem(k);
+      if (window.fbDel) window.fbDel(k);
+    }
+  });
+  renderAllAir();
+}
+
+function toggleAirCb(storageKey, cbKey, el) {
+  const checked = el.classList.contains('checked');
+  localStorage.setItem(cbKey, checked ? '0' : '1');
+  if (window.fbSet) window.fbSet(cbKey, checked ? '0' : '1');
+  el.classList.toggle('checked', !checked);
+  el.textContent = !checked ? '✓' : '';
+}
+
+function deleteAir(group, idx) {
+  const key = 'ocg_air_' + group;
+  if (group === 'paid')      { airPaid.splice(idx,1);      airSave('ocg_air_paid', airPaid); }
+  if (group === 'important') { airImportant.splice(idx,1); airSave('ocg_air_important', airImportant); }
+  if (group === 'claims')    { airClaims.splice(idx,1);   airSave('ocg_air_claims', airClaims); }
+  if (group === 'free')      { airFree.splice(idx,1);     airSave('ocg_air_free', airFree); }
+  renderAllAir();
+renderAllPort();
+loadGratidao();
+renderMetas();
+}
+
+// Airdrop modal
+let currentAirGroup = '';
+function openAirModal(group) {
+  currentAirGroup = group;
+  const labels = { paid:'PAGOS', important:'IMPORTANTES', claims:'CLAIMS', free:'FREE' };
+  document.getElementById('airModalTitle').innerHTML = `ADD <span>${labels[group]}</span>`;
+  document.getElementById('airModalOverlay').classList.add('open');
+  const d = document.getElementById('af_date');
+  if (d) d.value = '';
+}
+function closeAirModal() { document.getElementById('airModalOverlay').classList.remove('open'); }
+function closeAirModalOutside(e) { if (e.target === document.getElementById('airModalOverlay')) closeAirModal(); }
+
+function saveAirdrop() {
+  const g = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const name = g('af_name'); if (!name) return;
+  const entry = { name, rede: g('af_rede'), cat: g('af_cat'), site: g('af_site'), activity: g('af_activity'), wallet: g('af_wallet'), date: g('af_date') };
+  const isEdit = currentAirGroup.startsWith('__edit__');
+  const group = isEdit ? currentAirGroup.replace('__edit__', '') : currentAirGroup;
+  if (group === 'paid')      { if (isEdit) airPaid[editingIdx] = entry;      else airPaid.push(entry);      airSave('ocg_air_paid', airPaid); }
+  if (group === 'important') { if (isEdit) airImportant[editingIdx] = entry; else airImportant.push(entry); airSave('ocg_air_important', airImportant); }
+  if (group === 'claims')    { if (isEdit) airClaims[editingIdx] = entry;    else airClaims.push(entry);    airSave('ocg_air_claims', airClaims); }
+  if (group === 'free')      { if (isEdit) airFree[editingIdx] = entry;      else airFree.push(entry);      airSave('ocg_air_free', airFree); }
+  editingIdx = null;
+  closeAirModal();
+  ['af_name','af_rede','af_cat','af_site','af_activity','af_wallet','af_date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  renderAllAir();
+renderAllPort();
+loadGratidao();
+renderMetas();
+}
+
+// Channels
+function renderChannels() {
+  const wrap = document.getElementById('channels-list');
+  if (!wrap) return;
+  if (channels.length === 0) { wrap.innerHTML = `<div style="padding:16px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2);text-align:center">Nenhum canal ainda.</div>`; return; }
+
+  wrap.innerHTML = channels.map((c, i) => `
+    <div class="channel-item">
+      ${c.url ? `<a href="${c.url}" target="_blank" class="channel-name">${c.name}</a>` : `<span class="channel-name">${c.name}</span>`}
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="channel-cat cat-${c.cat.toLowerCase()}">${c.cat}</span>
+        <button class="channel-delete" onclick="deleteChannel(${i})">✕</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleChannelForm() {
+  const f = document.getElementById('channel-form');
+  f.classList.toggle('open');
+  if (f.classList.contains('open')) document.getElementById('ch-name').focus();
+}
+
+function addChannel() {
+  const name = document.getElementById('ch-name').value.trim();
+  if (!name) return;
+  channels.push({ name, url: document.getElementById('ch-url').value.trim(), cat: document.getElementById('ch-cat').value });
+  airSave('ocg_channels', channels);
+  document.getElementById('ch-name').value = '';
+  document.getElementById('ch-url').value = '';
+  toggleChannelForm();
+  renderChannels();
+}
+
+function deleteChannel(i) {
+  channels.splice(i, 1);
+  airSave('ocg_channels', channels);
+  renderChannels();
+}
+
+
+// ── PORTFOLIO ──
+let portEvm     = airLoad('ocg_port_evm');
+let portSolana  = airLoad('ocg_port_solana');
+let portAirdrop = airLoad('ocg_port_airdrop');
+
+function portTypeColor(t) {
+  // deterministic color from string hash
+  let hash = 0;
+  for (let i = 0; i < t.length; i++) hash = t.charCodeAt(i) + ((hash << 5) - hash);
+  const colors = [
+    ['#f97316','rgba(249,115,22,.1)','rgba(249,115,22,.25)'],  // orange
+    ['#ec4899','rgba(236,72,153,.1)','rgba(236,72,153,.25)'],  // pink
+    ['#14b8a6','rgba(20,184,166,.1)','rgba(20,184,166,.25)'],  // teal
+    ['#f59e0b','rgba(245,158,11,.1)','rgba(245,158,11,.25)'],  // amber
+    ['#8b5cf6','rgba(139,92,246,.1)','rgba(139,92,246,.25)'],  // violet
+    ['#06b6d4','rgba(6,182,212,.1)','rgba(6,182,212,.25)'],    // sky
+    ['#84cc16','rgba(132,204,22,.1)','rgba(132,204,22,.25)'],  // lime
+    ['#e879f9','rgba(232,121,249,.1)','rgba(232,121,249,.25)'],// fuchsia
+  ];
+  const c = colors[Math.abs(hash) % colors.length];
+  return c;
+}
+
+function portTypeBadge(t) {
+  if (!t) return '<span class="port-badge port-badge-other">—</span>';
+  const map = {
+    'hold':     'hold',   'stake':    'stake',
+    'lock':     'lock',   'hold nft': 'nft',
+    'lp':       'lp',
+  };
+  const key = t.toLowerCase();
+  if (map[key]) return `<span class="port-badge port-badge-${map[key]}">${t.toUpperCase()}</span>`;
+  // dynamic color for unknown types
+  const [color, bg, border] = portTypeColor(key);
+  return `<span class="port-badge" style="color:${color};background:${bg};border:1px solid ${border}">${t.toUpperCase()}</span>`;
+}
+
+function renderPortTable(data, bodyId, group) {
+  const tbody = document.getElementById(bodyId);
+  if (!tbody) return;
+  if (data.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:20px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted2)">Nenhuma posição ainda.</td></tr>`;
+    return;
+  }
+  // sort alphabetically by token name
+  const sorted = data.map((p, i) => ({ ...p, _orig: i })).sort((a, b) => {
+    const typeCompare = (a.type||'').localeCompare(b.type||'');
+    if (typeCompare !== 0) return typeCompare;
+    return (a.token||'').localeCompare(b.token||'');
+  });
+  tbody.innerHTML = sorted.map((p) => `<tr>
+    <td class="port-token">${p.token}</td>
+    <td class="port-qty">${p.qty}</td>
+    <td class="port-mono">${p.protocol||'N/A'}</td>
+    <td>${portTypeBadge(p.type)}</td>
+    <td class="port-mono">${p.wallet||'—'}</td>
+    <td><div class="action-cell"><button class="edit-row" onclick="editPort('${group}',${p._orig})">✎</button><button class="port-del" onclick="deletePort('${group}',${p._orig})">✕</button></div></td>
+  </tr>`).join('');
+}
+
+function renderAllPort() {
+  renderPortTable(portEvm,     'port-evm-body',     'evm');
+  renderPortTable(portSolana,  'port-solana-body',  'solana');
+  renderPortTable(portAirdrop, 'port-airdrop-body', 'airdrop');
+}
+
+let currentPortGroup = '';
+function openPortModal(group) {
+  currentPortGroup = group;
+  const labels = { evm:'EVM', solana:'SOLANA', airdrop:'AIRDROPS' };
+  document.getElementById('portModalTitle').innerHTML = `ADD <span>${labels[group]}</span>`;
+  document.getElementById('portModalOverlay').classList.add('open');
+}
+function closePortModal() { document.getElementById('portModalOverlay').classList.remove('open'); }
+function closePortModalOutside(e) { if (e.target === document.getElementById('portModalOverlay')) closePortModal(); }
+
+function savePort() {
+  const g = id => { const el = document.getElementById(id); return el ? el.value.trim() : ''; };
+  const token = g('pf_token'); if (!token) return;
+  const entry = { token, qty: g('pf_qty'), protocol: g('pf_protocol'), type: g('pf_type'), wallet: g('pf_wallet') };
+  const isEdit = currentPortGroup.startsWith('__edit__');
+  const group = isEdit ? currentPortGroup.replace('__edit__', '') : currentPortGroup;
+  if (group === 'evm')     { if (isEdit) portEvm[editingIdx] = entry;     else portEvm.push(entry);     airSave('ocg_port_evm', portEvm); }
+  if (group === 'solana')  { if (isEdit) portSolana[editingIdx] = entry;  else portSolana.push(entry);  airSave('ocg_port_solana', portSolana); }
+  if (group === 'airdrop') { if (isEdit) portAirdrop[editingIdx] = entry; else portAirdrop.push(entry); airSave('ocg_port_airdrop', portAirdrop); }
+  editingIdx = null;
+  closePortModal();
+  ['pf_token','pf_qty','pf_protocol','pf_wallet'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  renderAllPort();
+loadGratidao();
+renderMetas();
+}
+
+function deletePort(group, idx) {
+  if (group === 'evm')     { portEvm.splice(idx,1);     airSave('ocg_port_evm', portEvm); }
+  if (group === 'solana')  { portSolana.splice(idx,1);  airSave('ocg_port_solana', portSolana); }
+  if (group === 'airdrop') { portAirdrop.splice(idx,1); airSave('ocg_port_airdrop', portAirdrop); }
+  renderAllPort();
+loadGratidao();
+renderMetas();
+}
+
+
+// -- MINDSET --
+function saveGratidao() {
+  const vals = [];
+  for (let i = 0; i < 5; i++) {
+    const el = document.getElementById('grat-' + i);
+    vals.push(el ? el.value : '');
+  }
+  try { localStorage.setItem('ocg_gratidao', JSON.stringify(vals)); } catch(e) {}
+  if (window.fbSet) window.fbSet('ocg_gratidao', vals);
+}
+
+function loadGratidao() {
+  try {
+    const vals = JSON.parse(localStorage.getItem('ocg_gratidao')) || [];
+    for (let i = 0; i < 5; i++) {
+      const el = document.getElementById('grat-' + i);
+      if (el && vals[i]) el.value = vals[i];
+    }
+  } catch(e) {}
+}
+
+function resetGratidao() {
+  if (!confirm('Resetar gratid\u00e3o?')) return;
+  for (let i = 0; i < 5; i++) {
+    const el = document.getElementById('grat-' + i);
+    if (el) el.value = '';
+  }
+  try { localStorage.removeItem('ocg_gratidao'); } catch(e) {}
+}
+
+let metas = [];
+try { metas = JSON.parse(localStorage.getItem('ocg_metas')) || []; } catch(e) {}
+
+function saveMetas() {
+  try { localStorage.setItem('ocg_metas', JSON.stringify(metas)); } catch(e) {}
+  if (window.fbSet) window.fbSet('ocg_metas', metas);
+}
+
+function renderMetas() {
+  const wrap = document.getElementById('metas-list');
+  if (!wrap) return;
+  if (metas.length === 0) {
+    wrap.innerHTML = '<div class="meta-empty">Nenhuma meta ainda.</div>';
+    return;
+  }
+  wrap.innerHTML = metas.map((m, i) => '<div class="meta-item ' + (m.done ? 'done' : '') + '">' +
+    '<div class="meta-cb ' + (m.done ? 'checked' : '') + '" onclick="toggleMeta(' + i + ')">' + (m.done ? '\u2713' : '') + '</div>' +
+    '<div class="meta-text">' + m.text + '</div>' +
+    '<button class="meta-del" onclick="deleteMeta(' + i + ')">\u2715</button>' +
+    '</div>').join('');
+}
+
+function toggleMetaForm() {
+  const f = document.getElementById('meta-form');
+  f.classList.toggle('open');
+  if (f.classList.contains('open')) {
+    setTimeout(function() { document.getElementById('meta-input').focus(); }, 50);
+  }
+}
+
+function addMeta() {
+  const input = document.getElementById('meta-input');
+  const text = input ? input.value.trim() : '';
+  if (!text) return;
+  metas.push({ text: text, done: false });
+  saveMetas();
+  input.value = '';
+  toggleMetaForm();
+  renderMetas();
+}
+
+function toggleMeta(i) {
+  metas[i].done = !metas[i].done;
+  saveMetas();
+  renderMetas();
+}
+
+function deleteMeta(i) {
+  metas.splice(i, 1);
+  saveMetas();
+  renderMetas();
+}
+
+function resetMetas() {
+  if (!confirm('Resetar metas do dia?')) return;
+  metas = [];
+  saveMetas();
+  renderMetas();
+}
+
+function treinoStorageKey() { return 'ocg_treino_data'; }
+
+function loadTreinoData() {
+  try { return JSON.parse(localStorage.getItem(treinoStorageKey())) || {}; } catch { return {}; }
+}
+function saveTreino(key, serie, field, value) {
+  const data = loadTreinoData();
+  if (!data[key]) data[key] = {};
+  if (!data[key][serie]) data[key][serie] = {};
+  data[key][serie][field] = value;
+  localStorage.setItem(treinoStorageKey(), JSON.stringify(data));
+  if (window.fbSet) window.fbSet(treinoStorageKey(), data);
+}
+function loadTreinoInputs() {
+  const data = loadTreinoData();
+  Object.entries(data).forEach(([key, series]) => {
+    Object.entries(series).forEach(([serie, fields]) => {
+      Object.entries(fields).forEach(([field, value]) => {
+        const el = document.getElementById(key + '_' + serie + '_' + field);
+        if (el) el.value = value;
+      });
+    });
+  });
+}
+
+// ── Firebase sync on load ──
+window.initAfterFb = async function() {
+  const keys = [
+    'ocg_bounties','ocg_reports','ocg_contracts',
+    'ocg_air_paid','ocg_air_important','ocg_air_claims','ocg_air_free','ocg_channels',
+    'ocg_port_evm','ocg_port_solana','ocg_port_airdrop',
+    'ocg_gratidao','ocg_metas',
+    'ocg_rotina_macro','ocg_rotina_health','ocg_rotina_work-daily',
+    'ocg_treino_data'
+  ];
+  // Also get rotina groups dynamically
+  const rotinaGroups = typeof ROTINA_GROUPS !== 'undefined' ? Object.keys(ROTINA_GROUPS) : [];
+  rotinaGroups.forEach(g => { if (!keys.includes('ocg_rotina_'+g)) keys.push('ocg_rotina_'+g); });
+
+  for (const key of keys) {
+    try {
+      const val = await window.fbGet(key);
+      if (val !== null) {
+        localStorage.setItem(key, JSON.stringify(val));
+      }
+    } catch(e) {}
+  }
+
+  // Also sync airdrop checkboxes
+  try {
+    const snap = await window.fbGet('_cb_keys');
+    // checkboxes are stored individually, skip bulk for now
+  } catch(e) {}
+
+  // Re-init everything with synced data
+  bounties  = load('ocg_bounties');
+  reports   = load('ocg_reports');
+  contracts = load('ocg_contracts');
+  airPaid      = airLoad('ocg_air_paid');
+  airImportant = airLoad('ocg_air_important');
+  airClaims    = airLoad('ocg_air_claims');
+  airFree      = airLoad('ocg_air_free');
+  channels     = airLoad('ocg_channels');
+  portEvm     = airLoad('ocg_port_evm');
+  portSolana  = airLoad('ocg_port_solana');
+  portAirdrop = airLoad('ocg_port_airdrop');
+  try { metas = JSON.parse(localStorage.getItem('ocg_metas')) || []; } catch(e) {}
+
+  renderAll();
+  renderRotina();
+  renderTasks();
+  renderAllAir();
+  renderAllPort();
+  loadGratidao();
+  renderMetas();
+  loadTreinoInputs();
+
+  console.log("✅ Firebase sync complete");
+};
+
+// ── Init ──
+renderAll();
+renderRotina();
+renderTasks();
+renderAllAir();
+renderAllPort();
+loadGratidao();
+renderMetas();
+loadTreinoInputs();
+</script>
+</body>
+</html>
